@@ -27,6 +27,7 @@ import {
   BookOpen,
   VolumeX
 } from 'lucide-react';
+import { fetchSpeakingTurnAI, fetchSpeakingFeedbackAI } from '../utils/aiService';
 
 interface SpeakingArenaProps {
   progress: UserProgress;
@@ -310,7 +311,7 @@ export const SpeakingArena: React.FC<SpeakingArenaProps> = ({
   };
 
   // Process user speech and get immediate AI voice reply
-  const processUserSpeech = (spokenText: string) => {
+  const processUserSpeech = async (spokenText: string) => {
     if (!spokenText.trim()) return;
 
     const userTurn: SpokenTurn = {
@@ -324,9 +325,16 @@ export const SpeakingArena: React.FC<SpeakingArenaProps> = ({
     setConversationTurns(updatedHistory);
     setLiveTranscript('');
 
-    // Generate response
     const replyTurnIndex = updatedHistory.filter((t) => t.speaker === 'user').length;
-    const aiResponse = createLocalConversationReply(spokenText, selectedScenario, replyTurnIndex);
+
+    // Call server Gemini API with local heuristic fallback
+    const aiResponse = await fetchSpeakingTurnAI(
+      spokenText,
+      selectedScenario,
+      updatedHistory.map((t) => ({ speaker: t.speaker, text: t.text })),
+      createLocalConversationReply,
+      replyTurnIndex
+    );
 
     const aiTurn: SpokenTurn = {
       id: `turn_${Date.now() + 1}`,
@@ -368,7 +376,7 @@ export const SpeakingArena: React.FC<SpeakingArenaProps> = ({
   };
 
   // End Call & View Diagnostic Feedback
-  const handleEndCall = () => {
+  const handleEndCall = async () => {
     stopSpeech();
     stopSpeechRecognition();
     setIsRecording(false);
@@ -376,7 +384,13 @@ export const SpeakingArena: React.FC<SpeakingArenaProps> = ({
     setIsCallActive(false);
 
     setIsGeneratingFeedback(true);
-    const feedback = createLocalSpeakingFeedback(conversationTurns, isMl);
+
+    const feedback = await fetchSpeakingFeedbackAI(
+      selectedScenario,
+      conversationTurns.map((t) => ({ speaker: t.speaker, text: t.text })),
+      () => createLocalSpeakingFeedback(conversationTurns, isMl)
+    );
+
     setFeedbackReport(feedback);
     triggerRewardEffect(true);
 
@@ -404,16 +418,16 @@ export const SpeakingArena: React.FC<SpeakingArenaProps> = ({
   const userSpokenTurnsCount = conversationTurns.filter((t) => t.speaker === 'user').length;
 
   return (
-    <div className="space-y-6 pb-12 animate-fade-in max-w-4xl mx-auto">
+    <div className="space-y-3.5 sm:space-y-6 pb-12 animate-fade-in max-w-4xl mx-auto">
       {/* Scenario Ribbon */}
-      <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-2 overflow-x-auto scrollbar-none">
+      <div className="bg-white p-2 sm:p-3 rounded-xl sm:rounded-2xl border border-slate-200 shadow-xs flex items-center gap-1.5 sm:gap-2 overflow-x-auto scrollbar-none">
         {SPEAKING_SCENARIOS.map((sc) => {
           const isSelected = selectedScenario.id === sc.id;
           return (
             <button
               key={sc.id}
               onClick={() => setSelectedScenario(sc)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap shrink-0 ${
+              className={`px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold transition-all flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 ${
                 isSelected
                   ? 'bg-slate-900 text-white shadow-sm'
                   : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200/60'
@@ -429,31 +443,31 @@ export const SpeakingArena: React.FC<SpeakingArenaProps> = ({
       </div>
 
       {/* DIRECT VOICE CONVERSATION INTERFACE */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-b from-slate-900 via-[#111827] to-slate-950 text-white border border-slate-800 shadow-2xl p-6 sm:p-10 flex flex-col items-center justify-between min-h-[580px]">
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-b from-slate-900 via-[#111827] to-slate-950 text-white border border-slate-800 shadow-xl sm:shadow-2xl p-3.5 sm:p-8 md:p-10 flex flex-col items-center justify-between min-h-[460px] sm:min-h-[580px]">
         {/* Top Call Info Bar */}
-        <div className="w-full flex items-center justify-between border-b border-white/10 pb-4">
-          <div className="flex items-center gap-3">
-            <div className="w-3 h-3 rounded-full bg-emerald-400 animate-ping" />
-            <div>
-              <div className="flex items-center gap-2 text-xs font-bold tracking-wider uppercase text-emerald-400">
-                <Radio className="w-3.5 h-3.5" />
-                <span>{isMl ? 'തത്സമയ സംഭാഷണം (Live Voice Call)' : 'Live Voice Call'}</span>
+        <div className="w-full flex items-center justify-between border-b border-white/10 pb-3 sm:pb-4 gap-2">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-emerald-400 animate-ping shrink-0" />
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 text-[10px] sm:text-xs font-bold tracking-wider uppercase text-emerald-400">
+                <Radio className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
+                <span className="truncate">{isMl ? 'ലൈവ് വോയ്‌സ്' : 'Live Call'}</span>
               </div>
-              <h2 className="text-sm font-extrabold text-white mt-0.5">
-                {isMl ? selectedScenario.titleMl : selectedScenario.titleEn} · {selectedScenario.partnerRoleEn}
+              <h2 className="text-xs sm:text-sm font-extrabold text-white mt-0.5 truncate max-w-[130px] sm:max-w-xs">
+                {isMl ? selectedScenario.titleMl : selectedScenario.titleEn}
               </h2>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <div className="px-3 py-1.5 rounded-full bg-white/10 border border-white/10 text-xs font-mono tabular-nums text-slate-300">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <div className="px-2.5 py-1 rounded-full bg-white/10 border border-white/10 text-xs font-mono tabular-nums text-slate-300">
               {formatTime(callDuration)}
             </div>
             
             <button
               onClick={handleEndCall}
               disabled={userSpokenTurnsCount === 0}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm ${
                 userSpokenTurnsCount > 0
                   ? 'bg-red-500 hover:bg-red-600 text-white active:scale-95'
                   : 'bg-white/10 text-slate-400 cursor-not-allowed'
@@ -461,17 +475,18 @@ export const SpeakingArena: React.FC<SpeakingArenaProps> = ({
               title="End conversation and see diagnostic feedback"
             >
               <PhoneOff className="w-3.5 h-3.5" />
-              <span>{isMl ? 'കോൾ അവസാനിപ്പിക്കുക' : 'End Call'}</span>
+              <span className="hidden sm:inline">{isMl ? 'കോൾ അവസാനിപ്പിക്കുക' : 'End Call'}</span>
+              <span className="sm:hidden">{isMl ? 'നിർത്തുക' : 'End'}</span>
             </button>
           </div>
         </div>
 
         {/* Center Visualizer: AI Partner Voice Orb & Live Waveform */}
-        <div className="my-6 flex flex-col items-center text-center space-y-4 max-w-lg w-full">
+        <div className="my-4 sm:my-6 flex flex-col items-center text-center space-y-3 sm:space-y-4 max-w-lg w-full">
           {/* Animated Avatar Sphere with Dynamic Pulse Rings */}
-          <div className="relative flex items-center justify-center">
+          <div className="relative flex items-center justify-center py-2">
             {/* Outermost Ripple */}
-            <div className={`absolute w-44 h-44 rounded-full transition-all duration-700 ${
+            <div className={`absolute w-36 h-36 sm:w-44 sm:h-44 rounded-full transition-all duration-700 ${
               isAISpeaking
                 ? 'bg-[#4F7CFF]/20 scale-125 animate-pulse'
                 : isRecording
@@ -480,7 +495,7 @@ export const SpeakingArena: React.FC<SpeakingArenaProps> = ({
             }`} />
 
             {/* Middle Ripple */}
-            <div className={`absolute w-36 h-36 rounded-full transition-all duration-500 ${
+            <div className={`absolute w-28 h-28 sm:w-36 sm:h-36 rounded-full transition-all duration-500 ${
               isAISpeaking
                 ? 'bg-[#8055E8]/30 scale-110'
                 : isRecording
@@ -489,7 +504,7 @@ export const SpeakingArena: React.FC<SpeakingArenaProps> = ({
             }`} />
 
             {/* Core Avatar Button */}
-            <div className={`relative w-28 h-28 rounded-full flex items-center justify-center text-white text-4xl shadow-2xl transition-all duration-300 ${
+            <div className={`relative w-22 h-22 sm:w-28 sm:h-28 rounded-full flex items-center justify-center text-white text-3xl sm:text-4xl shadow-2xl transition-all duration-300 ${
               isAISpeaking
                 ? 'bg-gradient-to-tr from-[#4F7CFF] via-[#8055E8] to-[#37D6A0] scale-105 ring-4 ring-white/40'
                 : isRecording
@@ -501,34 +516,34 @@ export const SpeakingArena: React.FC<SpeakingArenaProps> = ({
           </div>
 
           {/* Voice State Badge */}
-          <div className="pt-2">
+          <div className="pt-1">
             {isAISpeaking ? (
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-blue-500/20 border border-blue-400/40 text-[#4F7CFF] text-xs font-bold animate-pulse">
+              <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-blue-500/20 border border-blue-400/40 text-[#4F7CFF] text-xs font-bold animate-pulse">
                 <Volume2 className="w-3.5 h-3.5" />
                 <span>{selectedScenario.partnerRoleEn} is speaking...</span>
               </div>
             ) : isRecording ? (
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-red-500/20 border border-red-400/40 text-red-400 text-xs font-bold animate-pulse">
+              <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-red-500/20 border border-red-400/40 text-red-400 text-xs font-bold animate-pulse">
                 <Mic className="w-3.5 h-3.5" />
-                <span>{isMl ? 'കേൾക്കുന്നു... ഇംഗ്ലീഷിൽ സംസാരിക്കൂ...' : 'Listening to you... Speak in English'}</span>
+                <span>{isMl ? 'കേൾക്കുന്നു... സംസാരിക്കൂ...' : 'Listening... Speak in English'}</span>
               </div>
             ) : (
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-400 text-xs font-bold">
+              <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-400 text-xs font-bold">
                 <Radio className="w-3.5 h-3.5" />
-                <span>{isMl ? 'നിങ്ങളുടെ ഊഴം: മൈക്കിൽ തൊട്ട് സംസാരിക്കൂ' : 'Your Turn: Tap the microphone to talk'}</span>
+                <span>{isMl ? 'നിങ്ങളുടെ ഊഴം: മൈക്കിൽ തൊടുക' : 'Your Turn: Tap mic to talk'}</span>
               </div>
             )}
           </div>
 
           {/* Live Closed Caption / Spoken Sentence */}
-          <div className="w-full bg-white/5 backdrop-blur-md rounded-2xl p-5 border border-white/10 space-y-3 shadow-inner">
-            <div className="flex items-start justify-between gap-3">
-              <p className="text-base sm:text-lg font-bold text-white leading-relaxed text-left">
+          <div className="w-full bg-white/5 backdrop-blur-md rounded-2xl p-3.5 sm:p-5 border border-white/10 space-y-2.5 shadow-inner">
+            <div className="flex items-start justify-between gap-2.5">
+              <p className="text-sm sm:text-lg font-bold text-white leading-relaxed text-left">
                 "{currentAIReply.text}"
               </p>
               <button
                 onClick={handleReplayAI}
-                className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center shrink-0 transition-transform active:scale-90"
+                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center shrink-0 transition-transform active:scale-90"
                 title="Hear sentence again / വീണ്ടും കേൾക്കാം"
               >
                 <Volume2 className={`w-4 h-4 ${isAISpeaking ? 'text-[#37D6A0] animate-pulse' : ''}`} />
@@ -538,7 +553,7 @@ export const SpeakingArena: React.FC<SpeakingArenaProps> = ({
             {/* Malayalam Translation Card */}
             {showMalayalamExplanation && currentAIReply.malayalam && (
               <div className="pt-2 border-t border-white/10 text-left font-malayalam">
-                <p className="text-xs text-slate-300 leading-relaxed bg-white/5 p-2.5 rounded-xl border border-white/5">
+                <p className="text-xs text-slate-300 leading-relaxed bg-white/5 p-2 rounded-xl border border-white/5">
                   <span className="text-amber-400 font-bold mr-1.5">മലയാള അർത്ഥം:</span>
                   {currentAIReply.malayalam}
                 </p>
@@ -551,7 +566,7 @@ export const SpeakingArena: React.FC<SpeakingArenaProps> = ({
                 <span className="text-[10px] font-bold text-red-400 uppercase tracking-wider block">
                   You are saying:
                 </span>
-                <p className="text-sm text-red-200 font-semibold italic mt-0.5">
+                <p className="text-xs sm:text-sm text-red-200 font-semibold italic mt-0.5">
                   "{liveTranscript}"
                 </p>
               </div>
@@ -562,7 +577,7 @@ export const SpeakingArena: React.FC<SpeakingArenaProps> = ({
           <div className="w-full text-left space-y-1.5">
             <div className="flex items-center justify-between text-xs text-slate-400">
               <span className="font-bold font-malayalam text-[11px] text-slate-300">
-                {isMl ? 'നിങ്ങൾക്ക് പറയാവുന്ന മറുപടികൾ (Tap to speak):' : 'Suggested phrases you can say:'}
+                {isMl ? 'നിങ്ങൾക്ക് പറയാവുന്ന മറുപടികൾ:' : 'Suggested phrases you can say:'}
               </span>
               <button
                 onClick={() => setShowMalayalamExplanation(!showMalayalamExplanation)}
@@ -578,7 +593,7 @@ export const SpeakingArena: React.FC<SpeakingArenaProps> = ({
                 <button
                   key={sIdx}
                   onClick={() => handleSelectSuggestedReply(suggestion)}
-                  className="flex-1 p-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 hover:border-[#4F7CFF] text-left text-xs font-semibold text-white/90 hover:text-white transition-all active:scale-95"
+                  className="flex-1 p-2 sm:p-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 hover:border-[#4F7CFF] text-left text-xs font-semibold text-white/90 hover:text-white transition-all active:scale-95"
                 >
                   <span className="text-[#37D6A0] text-[10px] uppercase font-bold block mb-0.5">
                     Say this 🗣️
@@ -607,18 +622,18 @@ export const SpeakingArena: React.FC<SpeakingArenaProps> = ({
         )}
 
         {/* Bottom Voice Call Action Deck */}
-        <div className="w-full max-w-md pt-4 flex flex-col items-center space-y-3">
+        <div className="w-full max-w-md pt-3 sm:pt-4 flex flex-col items-center space-y-2 sm:space-y-3">
           {/* Main Push-To-Talk Microphone Circle */}
           <button
             onClick={handleToggleMic}
-            className={`w-20 h-20 rounded-full flex items-center justify-center transition-all duration-300 shadow-2xl active:scale-90 ${
+            className={`w-18 h-18 sm:w-20 sm:h-20 rounded-full flex items-center justify-center transition-all duration-300 shadow-2xl active:scale-90 ${
               isRecording
-                ? 'bg-red-500 text-white ring-8 ring-red-500/40 animate-pulse scale-110'
+                ? 'bg-red-500 text-white ring-8 ring-red-500/40 animate-pulse scale-105'
                 : 'bg-gradient-to-tr from-[#4F7CFF] to-[#8055E8] hover:from-[#3E6DE8] hover:to-[#6E42E5] text-white ring-4 ring-white/20 hover:scale-105'
             }`}
             title={isRecording ? 'Tap to finish speaking' : 'Tap to speak'}
           >
-            {isRecording ? <MicOff className="w-9 h-9" /> : <Mic className="w-9 h-9" />}
+            {isRecording ? <MicOff className="w-8 h-8 sm:w-9 sm:h-9" /> : <Mic className="w-8 h-8 sm:w-9 sm:h-9" />}
           </button>
 
           <div className="text-center">
@@ -637,6 +652,25 @@ export const SpeakingArena: React.FC<SpeakingArenaProps> = ({
         <div className="absolute -top-32 -left-32 w-80 h-80 bg-[#4F7CFF]/15 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -bottom-32 -right-32 w-80 h-80 bg-[#8055E8]/15 rounded-full blur-3xl pointer-events-none" />
       </div>
+
+      {/* Generating Feedback Loader Modal */}
+      {isGeneratingFeedback && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in">
+          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-sm w-full text-center space-y-4 shadow-2xl animate-pop border border-slate-100">
+            <div className="w-14 h-14 rounded-2xl bg-blue-50 text-[#4F7CFF] flex items-center justify-center mx-auto">
+              <Sparkles className="w-7 h-7 animate-spin" />
+            </div>
+            <h3 className="text-lg font-black text-slate-900">
+              {isMl ? 'AI വിലയിരുത്തൽ തയ്യാറാക്കുന്നു...' : 'Analyzing Your Conversation...'}
+            </h3>
+            <p className="text-xs text-slate-500 font-malayalam">
+              {isMl
+                ? 'നിങ്ങൾ സംസാരിച്ച വാക്യങ്ങളും വ്യാകരണവും വിശകലനം ചെയ്ത് കൃത്യമായ റിപ്പോർട്ട് തയ്യാറാക്കുന്നു.'
+                : 'Evaluating grammar, vocabulary, sentence fluency, and preparing Malayalam tips.'}
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Diagnostic Feedback Modal */}
       {feedbackReport && (

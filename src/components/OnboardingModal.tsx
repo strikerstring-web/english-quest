@@ -36,22 +36,22 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-fade-in">
-      <div className="bg-white rounded-3xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-100 animate-pop">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/60 backdrop-blur-sm animate-fade-in">
+      <div className="bg-white rounded-3xl shadow-2xl max-w-lg w-full max-h-[92vh] flex flex-col overflow-hidden border border-slate-100 animate-pop">
         {/* Header Banner */}
-        <div className="bg-gradient-to-r from-[#4F7CFF] via-[#8055E8] to-[#4F7CFF] p-6 text-white text-center relative">
-          <div className="w-14 h-14 bg-white/20 backdrop-blur-md rounded-2xl mx-auto flex items-center justify-center mb-3 shadow-inner">
-            <Compass className="w-8 h-8 text-white" />
+        <div className="bg-gradient-to-r from-[#4F7CFF] via-[#8055E8] to-[#4F7CFF] p-4 sm:p-6 text-white text-center relative shrink-0">
+          <div className="w-12 h-12 sm:w-14 sm:h-14 bg-white/20 backdrop-blur-md rounded-2xl mx-auto flex items-center justify-center mb-2 sm:mb-3 shadow-inner">
+            <Compass className="w-7 h-7 sm:w-8 sm:h-8 text-white" />
           </div>
-          <h2 className="text-2xl font-black tracking-tight">ENGLISH QUEST</h2>
-          <p className="text-white/90 text-sm mt-1 font-medium font-malayalam">
+          <h2 className="text-xl sm:text-2xl font-black tracking-tight">ENGLISH QUEST</h2>
+          <p className="text-white/90 text-xs sm:text-sm mt-0.5 sm:mt-1 font-medium font-malayalam">
             {isMl 
               ? 'മലയാളികൾക്കായുള്ള ലളിതമായ ഇംഗ്ലീഷ് പഠന ഗെയിം' 
               : 'Free English practice for Malayalam speakers'}
           </p>
 
           {/* Language Toggle in Top Corner */}
-          <div className="absolute top-4 right-4 flex items-center bg-white/20 backdrop-blur-md rounded-full p-0.5 text-xs">
+          <div className="absolute top-3 sm:top-4 right-3 sm:right-4 flex items-center bg-white/20 backdrop-blur-md rounded-full p-0.5 text-xs">
             <button
               onClick={() => setLang('en')}
               className={`px-2.5 py-1 rounded-full font-bold transition-all ${
@@ -72,7 +72,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
         </div>
 
         {/* Modal Body */}
-        <div className="p-6 space-y-6">
+        <div className="p-4 sm:p-6 space-y-4 sm:space-y-6 overflow-y-auto">
           {step === 1 && (
             <div className="space-y-4">
               <div>

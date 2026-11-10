@@ -11,6 +11,7 @@ import { Sidebar } from './components/Sidebar';
 import { MobileNav } from './components/MobileNav';
 import { OnboardingModal } from './components/OnboardingModal';
 import { HomeView } from './components/HomeView';
+import { LearnView } from './components/LearnView';
 import { SpeakingArena } from './components/SpeakingArena';
 import { WritingStudio } from './components/WritingStudio';
 import { VocabularyGame } from './components/VocabularyGame';
@@ -71,7 +72,7 @@ export default function App() {
         />
 
         {/* Dynamic Content View Area */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-5xl overflow-y-auto">
+        <main className="flex-1 w-full max-w-5xl mx-auto px-3.5 py-4 pb-28 sm:px-6 sm:py-6 sm:pb-8 lg:p-8 overflow-y-auto">
           {activeSection === 'home' && (
             <HomeView
               progress={progress}
@@ -80,6 +81,17 @@ export default function App() {
                 else { setActiveSection(section); }
               }}
               onUpdateProgress={handleUpdateProgress}
+            />
+          )}
+
+          {activeSection === 'learn' && (
+            <LearnView
+              progress={progress}
+              onUpdateProgress={handleUpdateProgress}
+              onNavigate={(section) => {
+                if (section === 'grammar') { setGameSubTab('grammar'); setActiveSection('games'); }
+                else { setActiveSection(section); }
+              }}
             />
           )}
 
@@ -98,30 +110,30 @@ export default function App() {
           )}
 
           {activeSection === 'games' && (
-            <div className="space-y-6">
+            <div className="space-y-4 sm:space-y-6">
               {/* Game Sub-Navigation Bar */}
-              <div className="flex items-center gap-2 p-1.5 bg-white rounded-2xl border border-slate-200 shadow-xs max-w-md">
+              <div className="flex items-center gap-1.5 sm:gap-2 p-1.5 bg-white rounded-2xl border border-slate-200 shadow-xs w-full sm:max-w-md">
                 <button
                   onClick={() => setGameSubTab('vocab')}
-                  className={`flex-1 py-2.5 px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${
+                  className={`flex-1 py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 min-h-[44px] ${
                     gameSubTab === 'vocab'
                       ? 'bg-[#4F7CFF] text-white shadow-sm'
-                      : 'text-slate-600 hover:text-slate-900'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
                   }`}
                 >
-                  <BookOpen className="w-4 h-4" />
-                  <span>{isMl ? 'പദസമ്പത്ത് (Vocabulary)' : 'Vocabulary Games'}</span>
+                  <BookOpen className="w-4 h-4 shrink-0" />
+                  <span className="truncate">{isMl ? 'പദസമ്പത്ത് (Vocabulary)' : 'Vocabulary Games'}</span>
                 </button>
                 <button
                   onClick={() => setGameSubTab('grammar')}
-                  className={`flex-1 py-2.5 px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${
+                  className={`flex-1 py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 min-h-[44px] ${
                     gameSubTab === 'grammar'
                       ? 'bg-[#8055E8] text-white shadow-sm'
-                      : 'text-slate-600 hover:text-slate-900'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
                   }`}
                 >
-                  <Layers className="w-4 h-4" />
-                  <span>{isMl ? 'വ്യാകരണം (Grammar)' : 'Grammar Quests'}</span>
+                  <Layers className="w-4 h-4 shrink-0" />
+                  <span className="truncate">{isMl ? 'വ്യാകരണം (Grammar)' : 'Grammar Quests'}</span>
                 </button>
               </div>
 

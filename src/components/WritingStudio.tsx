@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { UserProgress, WritingPrompt } from '../types';
 import { WRITING_PROMPTS } from '../data/writingPrompts';
-import { evaluateWritingLocally } from '../utils/localLearning';
 import { speakText } from '../utils/speech';
 import { triggerRewardEffect } from '../utils/storage';
+import { fetchWritingEvaluationAI, AIWritingFeedback } from '../utils/aiService';
 import { 
   PenTool, 
   Sparkles, 
@@ -15,28 +15,16 @@ import {
   RotateCcw,
   HelpCircle,
   FileText,
-  Copy
+  Copy,
+  Lightbulb,
+  AlertTriangle,
+  Target,
+  Compass
 } from 'lucide-react';
 
 interface WritingStudioProps {
   progress: UserProgress;
   onUpdateProgress: (updater: (prev: UserProgress) => UserProgress) => void;
-}
-
-interface WritingFeedbackResponse {
-  score: number;
-  scoreBreakdown: {
-    grammar: number;
-    vocabulary: number;
-    structure: number;
-    clarity: number;
-  };
-  originalSentence: string;
-  correctedSentence: string;
-  explanationMalayalam: string;
-  betterVocabulary: Array<{ original: string; better: string; malayalam: string }>;
-  improvedVersion: string;
-  encouragement: string;
 }
 
 export const WritingStudio: React.FC<WritingStudioProps> = ({
@@ -48,7 +36,7 @@ export const WritingStudio: React.FC<WritingStudioProps> = ({
   const [selectedPrompt, setSelectedPrompt] = useState<WritingPrompt>(WRITING_PROMPTS[0]);
   const [userText, setUserText] = useState<string>('');
   const [isEvaluating, setIsEvaluating] = useState<boolean>(false);
-  const [feedback, setFeedback] = useState<WritingFeedbackResponse | null>(null);
+  const [feedback, setFeedback] = useState<AIWritingFeedback | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [audioPlaying, setAudioPlaying] = useState<boolean>(false);
 
@@ -72,7 +60,11 @@ export const WritingStudio: React.FC<WritingStudioProps> = ({
     setIsEvaluating(true);
 
     try {
-      const data: WritingFeedbackResponse = evaluateWritingLocally(userText.trim(), selectedPrompt, progress.selectedLevel || 'Beginner');
+      const data: AIWritingFeedback = await fetchWritingEvaluationAI(
+        userText.trim(),
+        selectedPrompt,
+        progress.selectedLevel || 'Beginner'
+      );
       setFeedback(data);
       triggerRewardEffect(true);
 
@@ -103,7 +95,6 @@ export const WritingStudio: React.FC<WritingStudioProps> = ({
       });
     } catch (err: any) {
       console.error('Writing evaluation error:', err);
-      setFeedback(null);
       setErrorMsg(err?.message || (isMl
         ? 'AI പരിശോധന ഇപ്പോൾ ലഭ്യമല്ല. കുറച്ച് കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക.'
         : 'AI feedback is currently unavailable. Please try again shortly.'));
@@ -118,38 +109,40 @@ export const WritingStudio: React.FC<WritingStudioProps> = ({
   };
 
   return (
-    <div className="space-y-6 pb-12 animate-fade-in">
+    <div className="space-y-3.5 sm:space-y-6 pb-12 animate-fade-in">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
-        <div>
-          <span className="text-xs font-bold uppercase tracking-wider text-[#8055E8] bg-purple-50 px-2.5 py-1 rounded-lg">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 bg-white p-3.5 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-xs sm:shadow-sm">
+        <div className="space-y-1">
+          <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#8055E8] bg-purple-50 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-md sm:rounded-lg inline-block">
             {isMl ? '100-പോയിന്റ് എഴുത്ത് വിലയിരുത്തൽ' : '100-Point Writing Practice'}
           </span>
-          <h1 className="text-2xl font-black text-slate-900 mt-2">
+          <h1 className="text-lg sm:text-2xl font-black text-slate-900">
             {isMl ? 'റൈറ്റിംഗ് സ്റ്റുഡിയോ (Writing Studio)' : 'Writing Studio'}
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600 font-malayalam mt-1">
+          <p className="text-[11px] sm:text-sm text-slate-600 font-malayalam line-clamp-2 sm:line-clamp-none">
             {isMl
               ? 'വാക്യങ്ങൾ എഴുതുക, മലയാള വിശദീകരണത്തോടെ തിരുത്തലുകൾ പഠിക്കുക, മികച്ച പദാവലി വികസിപ്പിക്കുക'
               : 'Write English sentences and get instant on-device scoring, Malayalam explanations, corrections, and vocabulary suggestions.'}
           </p>
         </div>
 
-        <div className="flex items-center gap-2 bg-slate-50 px-3.5 py-2 rounded-2xl border border-slate-200 text-xs">
-          <Award className="w-5 h-5 text-amber-500" />
-          <div>
-            <div className="text-slate-500 font-medium">
-              {isMl ? 'എഴുതിയ വാക്യങ്ങൾ' : 'Sentences Written'}
-            </div>
-            <div className="text-slate-900 font-black tabular-nums">
-              {progress.sentencesWritten}
+        <div className="flex items-center gap-2 bg-slate-50 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl sm:rounded-2xl border border-slate-200 text-xs shrink-0 self-stretch sm:self-auto justify-between sm:justify-start">
+          <div className="flex items-center gap-2">
+            <Award className="w-4 h-4 sm:w-5 sm:h-5 text-amber-500 shrink-0" />
+            <div>
+              <div className="text-slate-500 font-medium text-[10px] sm:text-[11px]">
+                {isMl ? 'എഴുതിയ വാക്യങ്ങൾ' : 'Sentences Written'}
+              </div>
+              <div className="text-slate-900 font-black tabular-nums text-xs sm:text-sm">
+                {progress.sentencesWritten}
+              </div>
             </div>
           </div>
         </div>
       </div>
 
       {/* Activities Grid Selection */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5 sm:gap-2.5">
         {WRITING_PROMPTS.map((prompt, idx) => {
           const isSelected = selectedPrompt.id === prompt.id;
           return (
@@ -160,16 +153,16 @@ export const WritingStudio: React.FC<WritingStudioProps> = ({
                 setFeedback(null);
                 setUserText('');
               }}
-              className={`p-3 rounded-2xl border text-left transition-all ${
+              className={`p-2.5 sm:p-3 rounded-xl sm:rounded-2xl border text-left transition-all min-h-[46px] sm:min-h-[52px] ${
                 isSelected
-                  ? 'border-[#8055E8] bg-purple-50/80 shadow-sm ring-2 ring-[#8055E8]/20'
+                  ? 'border-[#8055E8] bg-purple-50/80 shadow-xs sm:shadow-sm ring-1 sm:ring-2 ring-[#8055E8]/20'
                   : 'border-slate-200 bg-white hover:border-slate-300'
               }`}
             >
-              <div className="text-[10px] font-bold text-slate-400">
+              <div className="text-[9px] sm:text-[10px] font-bold text-slate-400">
                 Task {idx + 1}
               </div>
-              <div className="text-xs font-bold text-slate-900 truncate mt-0.5">
+              <div className="text-[11px] sm:text-xs font-bold text-slate-900 truncate mt-0.5">
                 {prompt.titleEn.split('.')[1]?.trim() || prompt.titleEn}
               </div>
             </button>
@@ -178,9 +171,9 @@ export const WritingStudio: React.FC<WritingStudioProps> = ({
       </div>
 
       {/* Main Studio Work Area */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-6">
         {/* Left Side: Prompt Card & Editor */}
-        <div className="lg:col-span-7 bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-5">
+        <div className="lg:col-span-7 bg-white rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 lg:p-8 border border-slate-200 shadow-xs sm:shadow-sm space-y-3 sm:space-y-5">
           {/* Active Prompt Info */}
           <div className="border-b border-slate-100 pb-4 space-y-1.5">
             <div className="flex items-center justify-between">
@@ -252,17 +245,23 @@ export const WritingStudio: React.FC<WritingStudioProps> = ({
             />
 
             {/* Word & Char Counters */}
-            <div className="flex items-center justify-between text-xs text-slate-400 px-1">
-              <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center justify-between text-[11px] text-slate-400 px-1 gap-2">
+              <div className="flex items-center gap-2.5">
                 <span className="font-mono tabular-nums font-semibold text-slate-600">
                   {wordCount} words
                 </span>
                 <span>·</span>
                 <span className="font-mono tabular-nums">{charCount} characters</span>
               </div>
-              <span className={wordCount >= selectedPrompt.minWords ? 'text-emerald-600 font-bold' : ''}>
-                Min {selectedPrompt.minWords} words
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="text-slate-400 font-malayalam">
+                  {isMl ? 'ക്യാപിറ്റൽ അക്ഷരങ്ങൾക്ക് മാർക്ക് കുറയ്ക്കില്ല ✓' : 'Capitalization not graded ✓'}
+                </span>
+                <span>·</span>
+                <span className={wordCount >= selectedPrompt.minWords ? 'text-emerald-600 font-bold' : ''}>
+                  Min {selectedPrompt.minWords} words
+                </span>
+              </div>
             </div>
           </div>
 
@@ -292,7 +291,7 @@ export const WritingStudio: React.FC<WritingStudioProps> = ({
         </div>
 
         {/* Right Side: 100-Point Feedback Report Card */}
-        <div className="lg:col-span-5 bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex flex-col justify-start">
+        <div className="lg:col-span-5 bg-white rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 border border-slate-200 shadow-xs sm:shadow-sm flex flex-col justify-start">
           {feedback ? (
             <div className="space-y-5 animate-pop">
               {/* Score Header */}
@@ -391,12 +390,109 @@ export const WritingStudio: React.FC<WritingStudioProps> = ({
                 </div>
               </div>
 
-              {/* 3. Malayalam Explanation */}
-              <div className="p-3.5 rounded-xl bg-blue-50/80 border border-blue-200 text-xs font-malayalam space-y-1">
-                <span className="font-bold text-[#4F7CFF] block">
-                  3. മലയാള വിശദീകരണം:
-                </span>
-                <p className="text-slate-700 leading-relaxed">
+              {/* 3. Itemized Mistakes Breakdown (ചെയ്ത തെറ്റുകൾ & തിരുത്തലുകൾ) */}
+              <div className="space-y-2 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-extrabold text-slate-900 flex items-center gap-1.5">
+                    <AlertTriangle className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                    <span>
+                      {isMl ? 'ചെയ്ത തെറ്റുകൾ & തിരുത്തലുകൾ (Mistakes Found):' : 'Mistakes & Corrections:'}
+                    </span>
+                  </span>
+                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
+                    feedback.mistakes && feedback.mistakes.length > 0 
+                      ? 'bg-amber-100 text-amber-800' 
+                      : 'bg-emerald-100 text-emerald-800'
+                  }`}>
+                    {feedback.mistakes && feedback.mistakes.length > 0
+                      ? `${feedback.mistakes.length} ${isMl ? 'തെറ്റുകൾ കണ്ടെത്തി' : 'Issues'}`
+                      : (isMl ? 'വ്യാകരണ തെറ്റുകളൊന്നുമില്ല ✓' : 'Zero Grammar Errors ✓')}
+                  </span>
+                </div>
+
+                {feedback.mistakes && feedback.mistakes.length > 0 ? (
+                  <div className="space-y-2">
+                    {feedback.mistakes.map((mistake, mIdx) => (
+                      <div
+                        key={mIdx}
+                        className="p-3 rounded-xl bg-red-50/60 border border-red-200/80 space-y-1.5"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-1.5">
+                          <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-red-100 text-red-800">
+                            {mistake.errorType}
+                          </span>
+                          <div className="flex items-center gap-1.5 text-xs">
+                            <span className="line-through text-red-600 font-bold bg-white px-1.5 py-0.5 rounded border border-red-200">
+                              "{mistake.originalSnippet}"
+                            </span>
+                            <ArrowRight className="w-3 h-3 text-slate-400 shrink-0" />
+                            <span className="text-emerald-700 font-bold bg-white px-1.5 py-0.5 rounded border border-emerald-200">
+                              "{mistake.correctedSnippet}"
+                            </span>
+                          </div>
+                        </div>
+
+                        <p className="text-slate-800 font-malayalam text-xs leading-relaxed pt-0.5">
+                          {mistake.ruleExplanationMl}
+                        </p>
+                        {mistake.ruleExplanationEn && (
+                          <p className="text-[10px] text-slate-500 font-mono">
+                            Rule: {mistake.ruleExplanationEn}
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 font-malayalam flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span>
+                      {isMl 
+                        ? 'അഭിനന്ദനങ്ങൾ! വാക്യത്തിൽ വ്യാകരണപരമായ വലിയ തെറ്റുകളൊന്നുമില്ല. ആശയം വ്യക്തമാണ്.' 
+                        : 'Great job! No grammatical errors found in this sentence.'}
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {/* 4. Actionable Improvement Roadmap (എങ്ങനെ മെച്ചപ്പെടുത്താം) */}
+              {feedback.improvementRoadmap && feedback.improvementRoadmap.length > 0 && (
+                <div className="space-y-2 text-xs">
+                  <span className="font-extrabold text-slate-900 flex items-center gap-1.5">
+                    <Target className="w-3.5 h-3.5 text-[#4F7CFF] shrink-0" />
+                    <span>
+                      {isMl ? 'ഇനി ശ്രദ്ധിക്കേണ്ട കാര്യങ്ങൾ (How to Improve):' : 'Key Areas to Improve:'}
+                    </span>
+                  </span>
+
+                  <div className="grid grid-cols-1 gap-2">
+                    {feedback.improvementRoadmap.map((item, rIdx) => (
+                      <div
+                        key={rIdx}
+                        className="p-3 rounded-xl bg-blue-50/70 border border-blue-200/80 space-y-1"
+                      >
+                        <div className="flex items-center gap-1.5 font-bold text-[#4F7CFF]">
+                          <Compass className="w-3.5 h-3.5 shrink-0" />
+                          <span>{item.areaMl || item.areaEn}</span>
+                        </div>
+                        <p className="text-slate-700 font-malayalam leading-relaxed">
+                          {item.actionableTip}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* 5. Malayalam Summary */}
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-malayalam space-y-1">
+                <div className="flex items-center gap-1.5">
+                  <Lightbulb className="w-3.5 h-3.5 text-[#8055E8] shrink-0" />
+                  <span className="font-extrabold text-[#8055E8]">
+                    {isMl ? 'പൊതുവായ വിലയിരുത്തൽ (Summary):' : 'Teacher Summary:'}
+                  </span>
+                </div>
+                <p className="text-slate-700 leading-relaxed pl-5">
                   {feedback.explanationMalayalam}
                 </p>
               </div>
@@ -440,7 +536,37 @@ export const WritingStudio: React.FC<WritingStudioProps> = ({
                 </div>
               )}
 
-              <p className="text-xs text-center text-slate-400 italic">
+              {/* 6. Recommended Next Practice Sentence */}
+              {feedback.nextPracticeSentence && (
+                <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs space-y-1.5">
+                  <span className="font-bold text-emerald-900 text-[11px] uppercase block">
+                    {isMl ? 'അടുത്തതായി പരിശീലിക്കാൻ ഒരു വാക്യം:' : 'Recommended Next Sentence:'}
+                  </span>
+                  <div className="flex items-center justify-between gap-2 bg-white p-2.5 rounded-lg border border-emerald-100">
+                    <p className="text-slate-900 font-semibold text-xs">
+                      "{feedback.nextPracticeSentence}"
+                    </p>
+                    <div className="flex items-center gap-1">
+                      <button
+                        onClick={() => handlePlayAudio(feedback.nextPracticeSentence!)}
+                        className="w-7 h-7 rounded-md bg-emerald-50 text-emerald-700 flex items-center justify-center hover:bg-emerald-100"
+                        title="Listen"
+                      >
+                        <Volume2 className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        onClick={() => setUserText(feedback.nextPracticeSentence!)}
+                        className="w-7 h-7 rounded-md bg-slate-100 text-slate-700 flex items-center justify-center hover:bg-slate-200"
+                        title="Copy to editor"
+                      >
+                        <Copy className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <p className="text-xs text-center text-slate-500 italic font-malayalam">
                 {feedback.encouragement}
               </p>
             </div>

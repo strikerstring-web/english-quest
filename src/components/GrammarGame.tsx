@@ -164,38 +164,40 @@ export const GrammarGame: React.FC<GrammarGameProps> = ({
   };
 
   return (
-    <div className="space-y-6 pb-12 animate-fade-in">
+    <div className="space-y-3.5 sm:space-y-6 pb-12 animate-fade-in">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
-        <div>
-          <span className="text-xs font-bold uppercase tracking-wider text-[#8055E8] bg-purple-50 px-2.5 py-1 rounded-lg">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 bg-white p-3.5 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-xs sm:shadow-sm">
+        <div className="space-y-1">
+          <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#8055E8] bg-purple-50 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-md sm:rounded-lg inline-block">
             {isMl ? `${availableTopics.length} വ്യാകരണ വിഷയങ്ങൾ` : `${availableTopics.length} Grammar Topics · ${selectedBand}`}
           </span>
-          <h1 className="text-2xl font-black text-slate-900 mt-2">
+          <h1 className="text-lg sm:text-2xl font-black text-slate-900">
             {isMl ? 'ഗ്രാമർ ലാബ് (Grammar Lab)' : 'Grammar Quests'}
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600 font-malayalam mt-1">
+          <p className="text-[11px] sm:text-sm text-slate-600 font-malayalam line-clamp-2 sm:line-clamp-none">
             {isMl
               ? 'സർവ്വനാമങ്ങൾ, ക്രിയകൾ, കാലങ്ങൾ, പ്രെപ്പോസിഷനുകൾ എന്നിവ മലയാള വിശദീകരണത്തോടെ പഠിക്കാം'
               : 'Interactive sentence building, finding mistakes, and fill-in-the-blanks with Malayalam guidance.'}
           </p>
         </div>
 
-        <div className="flex items-center gap-2 bg-purple-50 px-3.5 py-2 rounded-2xl border border-purple-200 text-xs">
-          <Award className="w-5 h-5 text-[#8055E8]" />
-          <div>
-            <div className="text-purple-600 font-bold">
-              {isMl ? 'പൂർത്തിയായ വിഷയങ്ങൾ' : 'Topics Done'}
-            </div>
-            <div className="text-slate-900 font-black">
-              {progress.completedLessons.filter((l) => availableTopics.some((topic) => l === `grammar_${topic.id}`)).length} / {availableTopics.length}
+        <div className="flex items-center gap-2 bg-purple-50 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl sm:rounded-2xl border border-purple-200 text-xs shrink-0 self-stretch sm:self-auto flex items-center justify-between sm:block">
+          <div className="flex items-center gap-2">
+            <Award className="w-4 h-4 sm:w-5 sm:h-5 text-[#8055E8] shrink-0" />
+            <div>
+              <div className="text-purple-600 font-bold text-[10px] sm:text-[11px]">
+                {isMl ? 'പൂർത്തിയായ വിഷയങ്ങൾ' : 'Topics Done'}
+              </div>
+              <div className="text-slate-900 font-black text-sm sm:text-sm">
+                {progress.completedLessons.filter((l) => availableTopics.some((topic) => l === `grammar_${topic.id}`)).length} / {availableTopics.length}
+              </div>
             </div>
           </div>
         </div>
       </div>
 
       {/* Topics Selector Pill Bar */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
+      <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1 scrollbar-none">
         {availableTopics.map((topic) => {
           const isDone = progress.completedLessons.includes(`grammar_${topic.id}`);
           const isSelected = selectedTopicId === topic.id;
@@ -212,46 +214,21 @@ export const GrammarGame: React.FC<GrammarGameProps> = ({
                 setIsRetryRound(false);
                 setShowTopicCompletion(false);
               }}
-              className={`px-3.5 py-2.5 rounded-2xl text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 ${
+              className={`px-3 py-1.5 sm:px-3.5 sm:py-2.5 rounded-lg sm:rounded-2xl text-[11px] sm:text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 min-h-[36px] sm:min-h-[42px] ${
                 isSelected
-                  ? 'bg-slate-900 text-white shadow-md'
+                  ? 'bg-slate-900 text-white shadow-xs sm:shadow-md'
                   : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
               }`}
             >
               <span>{isMl ? topic.titleMl.split('(')[0] : topic.titleEn.split('(')[0]}</span>
-              {isDone && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />}
+              {isDone && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />}
             </button>
           );
         })}
       </div>
 
-      {!allQuestionsMastered && <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column: Topic Rules & Explanations in Malayalam */}
-        <div className="lg:col-span-1 bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
-          <div className="border-b border-slate-100 pb-3">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Grammar Rule Guide
-            </span>
-            <h2 className="text-lg font-black text-slate-900 mt-1">
-              {isMl ? activeTopic.titleMl : activeTopic.titleEn}
-            </h2>
-            <p className="text-xs text-slate-500 font-malayalam mt-1">
-              {isMl ? activeTopic.descriptionMl : activeTopic.descriptionEn}
-            </p>
-          </div>
-
-          <div className="space-y-2.5 font-malayalam text-xs text-slate-700">
-            {activeTopic.rulesMl.map((rule, rIdx) => (
-              <div key={rIdx} className="p-3 rounded-xl bg-slate-50 border border-slate-100 leading-relaxed">
-                <span className="font-bold text-[#4F7CFF] mr-1.5">●</span>
-                {rule}
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Right Column: Interactive Quiz Game Area */}
-        <div className="lg:col-span-2 bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
+      {!allQuestionsMastered && (
+        <div className="max-w-3xl mx-auto bg-white rounded-2xl sm:rounded-3xl p-3.5 sm:p-8 border border-slate-200 shadow-xs sm:shadow-sm space-y-4 sm:space-y-6">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3 text-xs">
             <div className="flex items-center gap-2">
               <span className="font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-50 text-[#4F7CFF]">
@@ -288,14 +265,14 @@ export const GrammarGame: React.FC<GrammarGameProps> = ({
                   const isSelected = selectedAnswer === opt;
                   const isCorrect = opt.trim().toLowerCase() === currentQ.correctAnswer.trim().toLowerCase();
 
-                  let btnStyle = 'border-slate-200 hover:border-[#4F7CFF] bg-slate-50/40 text-slate-800';
+                  let btnStyle = 'border-slate-200 hover:border-[#4F7CFF] bg-slate-50/40 text-slate-800 hover:bg-blue-50/30';
                   if (hasCheckedAnswer) {
                     if (isCorrect) {
-                      btnStyle = 'border-emerald-500 bg-emerald-50 text-emerald-900 font-bold';
+                      btnStyle = 'border-2 border-emerald-500 bg-emerald-50 text-emerald-950 font-bold ring-2 ring-emerald-300 shadow-sm';
                     } else if (isSelected) {
-                      btnStyle = 'border-red-400 bg-red-50 text-red-900';
+                      btnStyle = 'border-2 border-red-500 bg-red-50 text-red-950 font-bold ring-2 ring-red-300 shadow-sm animate-shake';
                     } else {
-                      btnStyle = 'border-slate-200 bg-slate-50/30 text-slate-400 opacity-60';
+                      btnStyle = 'border-slate-200 bg-slate-50/40 text-slate-400 opacity-50';
                     }
                   }
 
@@ -307,8 +284,18 @@ export const GrammarGame: React.FC<GrammarGameProps> = ({
                       className={`p-4 rounded-2xl border text-sm font-semibold transition-all flex items-center justify-between text-left ${btnStyle}`}
                     >
                       <span>{opt}</span>
-                      {hasCheckedAnswer && isCorrect && <CheckCircle2 className="w-4 h-4 text-emerald-600" />}
-                      {hasCheckedAnswer && isSelected && !isCorrect && <XCircle className="w-4 h-4 text-red-500" />}
+                      {hasCheckedAnswer && isCorrect && (
+                        <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full shrink-0">
+                          <CheckCircle2 className="w-3.5 h-3.5 stroke-[2.5]" />
+                          <span>{isMl ? 'ശരി' : 'Correct'}</span>
+                        </span>
+                      )}
+                      {hasCheckedAnswer && isSelected && !isCorrect && (
+                        <span className="inline-flex items-center gap-1 text-xs font-bold text-red-700 bg-red-100 px-2 py-0.5 rounded-full shrink-0">
+                          <XCircle className="w-3.5 h-3.5 stroke-[2.5]" />
+                          <span>{isMl ? 'തെറ്റ്' : 'Wrong'}</span>
+                        </span>
+                      )}
                     </button>
                   );
                 })}
@@ -400,7 +387,7 @@ export const GrammarGame: React.FC<GrammarGameProps> = ({
             </div>
           )}
         </div>
-      </div>}
+      )}
 
       {(showTopicCompletion || allQuestionsMastered) && (
         <div className="max-w-2xl mx-auto bg-emerald-50 border border-emerald-200 rounded-3xl p-6 sm:p-8 text-center space-y-4 shadow-sm">

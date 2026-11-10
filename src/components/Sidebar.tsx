@@ -2,6 +2,7 @@ import React from 'react';
 import { UserProgress } from '../types';
 import { 
   Home, 
+  BookOpen,
   Mic, 
   PenTool, 
   Gamepad2, 
@@ -29,35 +30,60 @@ export const Sidebar: React.FC<SidebarProps> = ({
       labelEn: 'Home',
       labelMl: 'ഹോം (Home)',
       icon: Home,
-      badge: null
+      badge: null,
+      color: 'from-blue-500 to-indigo-600',
+      activeText: 'text-blue-600',
+      activeBg: 'bg-gradient-to-r from-blue-500 to-indigo-600 text-white'
+    },
+    {
+      id: 'learn',
+      labelEn: 'Learn Hub',
+      labelMl: 'പഠന കേന്ദ്രം (Learn)',
+      icon: BookOpen,
+      badge: 'Dict & Rules',
+      color: 'from-emerald-500 to-teal-600',
+      activeText: 'text-emerald-600',
+      activeBg: 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white'
     },
     {
       id: 'speaking',
       labelEn: 'Speaking Arena',
       labelMl: 'സ്പീക്കിംഗ് അരീന (AI)',
       icon: Mic,
-      badge: 'AI Partner'
+      badge: 'AI Partner',
+      color: 'from-rose-500 to-pink-600',
+      activeText: 'text-rose-600',
+      activeBg: 'bg-gradient-to-r from-rose-500 to-pink-600 text-white'
     },
     {
       id: 'writing',
       labelEn: 'Writing Studio',
       labelMl: 'റൈറ്റിംഗ് സ്റ്റുഡിയോ',
       icon: PenTool,
-      badge: '100 Pts'
+      badge: '100 Pts',
+      color: 'from-purple-500 to-violet-600',
+      activeText: 'text-purple-600',
+      activeBg: 'bg-gradient-to-r from-purple-500 to-violet-600 text-white'
     },
     {
       id: 'games',
       labelEn: 'Game Quests',
       labelMl: 'ഗെയിമുകൾ (Quests)',
       icon: Gamepad2,
-      badge: 'Vocab & Gram'
+      badge: 'Vocab & Gram',
+      color: 'from-amber-500 to-orange-600',
+      activeText: 'text-amber-600',
+      activeBg: 'bg-gradient-to-r from-amber-500 to-orange-600 text-white'
     },
     {
       id: 'profile',
       labelEn: 'Profile & Badges',
       labelMl: 'പ്രൊഫൈൽ & നേട്ടങ്ങൾ',
       icon: User,
-      badge: null
+      badge: null,
+      color: 'from-indigo-500 to-cyan-600',
+      activeText: 'text-indigo-600',
+      activeBg: 'bg-gradient-to-r from-indigo-500 to-cyan-600 text-white'
     }
   ];
 
@@ -76,19 +102,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClick={() => onNavigate(item.id)}
               className={`w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-semibold transition-all group ${
                 isActive
-                  ? 'bg-[#4F7CFF] text-white shadow-md shadow-[#4F7CFF]/25'
+                  ? `${item.activeBg} shadow-md shadow-indigo-500/20`
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
               }`}
             >
               <div className="flex items-center gap-3">
-                <Icon className={`w-5 h-5 transition-transform group-hover:scale-110 ${isActive ? 'text-white' : 'text-slate-400 group-hover:text-[#4F7CFF]'}`} />
+                <div className={`w-8 h-8 rounded-lg flex items-center justify-center transition-transform group-hover:scale-110 ${
+                  isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500 group-hover:bg-indigo-50 group-hover:text-indigo-600'
+                }`}>
+                  <Icon className="w-4 h-4" />
+                </div>
                 <span className={isMl ? 'font-malayalam' : ''}>
                   {isMl ? item.labelMl : item.labelEn}
                 </span>
               </div>
               {item.badge && (
                 <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider ${
-                  isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'
+                  isActive ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-500'
                 }`}>
                   {item.badge}
                 </span>
