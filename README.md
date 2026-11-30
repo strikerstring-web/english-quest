@@ -1,12 +1,14 @@
-# ENGLISH QUEST
+# ENGLISH QUEST — Learn English Through Practice
 
 **A free English-practice platform for Malayalam speakers.**
 
-ENGLISH QUEST helps learners improve through four focused activities:
+Improve your English through interactive activities designed to develop writing, speaking, grammar and vocabulary skills.
+
+## Learning Experiences
 
 - **Writing Studio** — guided writing prompts and AI-assisted feedback in Malayalam.
 - **Speaking Arena** — microphone or text conversations, pronunciation playback, and practice feedback.
-- **Question Games** — grammar challenges, multiple-choice questions, sentence building, and error correction.
+- **Grammar Games** — grammar challenges, multiple-choice questions, sentence building, and error correction.
 - **Vocabulary Games** — English words with Malayalam meanings, examples, audio, matching, spelling, and listening activities.
 
 ## Learning levels
@@ -64,7 +66,6 @@ The app will not charge learners or include paid learning tiers. Hosting, databa
 ## License
 
 The source files currently carry Apache-2.0 SPDX headers. Confirm and add a repository-wide LICENSE file before publishing a formal open-source release.
-
 
 ## Firebase activation checklist
 
