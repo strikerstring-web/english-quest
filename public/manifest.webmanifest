@@ -1,0 +1,19 @@
+{
+  "name": "ENGLISH QUEST",
+  "short_name": "ENGLISH QUEST",
+  "description": "Interactive English learning for Malayalam speakers. Practice vocabulary, grammar, speaking and writing.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F5F7FC",
+  "theme_color": "#4F7CFF",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
