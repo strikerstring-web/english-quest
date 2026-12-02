@@ -35,11 +35,11 @@ jobs:
       - name: Build web app
         run: npm run build
       - name: Verify Capacitor packages
-        run: npx cap --version
+        run: npx --yes --package=@capacitor/cli@7 cap --version
       - name: Generate Android project
-        run: npx cap add android --verbose
+        run: npx --yes --package=@capacitor/cli@7 cap add android --verbose
       - name: Sync Capacitor assets
-        run: npx cap sync android
+        run: npx --yes --package=@capacitor/cli@7 cap sync android
       - name: Build debug APK
         run: cd android && chmod +x gradlew && ./gradlew assembleDebug
       - name: Upload APK artifact
