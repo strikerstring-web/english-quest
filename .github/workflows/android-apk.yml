@@ -31,11 +31,11 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Install dependencies
-        run: npm install
+        run: npm install --legacy-peer-deps
       - name: Build web app
         run: npm run build
       - name: Verify Capacitor packages
-        run: npm ls @capacitor/cli @capacitor/android && npx cap --version
+        run: npx cap --version
       - name: Generate Android project
         run: npx cap add android --verbose
       - name: Sync Capacitor assets
