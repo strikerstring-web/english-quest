@@ -34,8 +34,10 @@ jobs:
         run: npm install
       - name: Build web app
         run: npm run build
+      - name: Verify Capacitor packages
+        run: npm ls @capacitor/cli @capacitor/android && npx cap --version
       - name: Generate Android project
-        run: npx cap add android
+        run: npx cap add android --verbose
       - name: Sync Capacitor assets
         run: npx cap sync android
       - name: Build debug APK
